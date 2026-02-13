@@ -3,6 +3,9 @@ package com.PriceRenewal;
 import java.time.Instant;
 import java.util.Objects;
 
+/**
+ * Immutable price record.
+ */
 public final class PriceRecord {
 	private final String id;
 	private final Instant asOf;

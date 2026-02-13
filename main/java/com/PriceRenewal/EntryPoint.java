@@ -17,7 +17,7 @@ public class EntryPoint {
 		service.uploadChunk("batch-1", List.of(new PriceRecord("AAPL", Instant.now(), 150.25),
 				new PriceRecord("MSFT", Instant.now(), 320.10)));
 
-		// Demonstrate that data is not visible yet
+		// Demonstrate that data which is not visible yet
 		Map<String, PriceRecord> beforeCommit = service.getLastPrices(List.of("AAPL", "MSFT"));
 
 		System.out.println("Prices before commit: " + beforeCommit.size()); // Expect 0

@@ -8,22 +8,40 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+
+/**
+ * Thread-safe in-memory implementation of a price tracking service.
+ *
+ * Implementation highlights:
+ * - Atomic snapshot visibility for consumers.
+ * - Batches isolated until completion.
+ * - Parallel chunk upload supported.
+ * - Strict validation of producer call order.
+ */
 public class PriceServiceImplementation {
 
 	private enum BatchState {
 		OPEN, COMPLETED, CANCELLED
 	}
-
+	
+    /**
+     * Internal batch representation.
+     */
 	private static final class Batch {
 		private final Map<String, PriceRecord> records = new ConcurrentHashMap<>();
 		private volatile BatchState state = BatchState.OPEN;
 	}
 
+	// To identify Active batches
 	private final Map<String, Batch> batches = new ConcurrentHashMap<>();
 
+	// Atomic snapshot for latest committed prices
 	private final AtomicReference<Map<String, PriceRecord>> committedPrices = new AtomicReference<>(
 			Collections.emptyMap());
 
+	/**
+     * Begins a new batch.
+     */
 	public void startBatch(String batchId) {
 		Objects.requireNonNull(batchId);
 
@@ -33,6 +51,9 @@ public class PriceServiceImplementation {
 		}
 	}
 
+	/**
+     * Uploads a chunk of price records in parallel.
+     */
 	public void uploadChunk(String batchId, Collection<PriceRecord> records) {
 		Batch batch = getOpenBatch(batchId);
 
@@ -42,6 +63,9 @@ public class PriceServiceImplementation {
 		}
 	}
 
+	/**
+     * Automatically completes the batch.
+     */
 	public void completeBatch(String batchId) {
 		Batch batch = getOpenBatch(batchId);
 
@@ -66,6 +90,9 @@ public class PriceServiceImplementation {
 		}
 	}
 
+	/**
+     * Cancels a batch and discards data.
+     */
 	public void cancelBatch(String batchId) {
 		Batch batch = getOpenBatch(batchId);
 
@@ -74,7 +101,12 @@ public class PriceServiceImplementation {
 			batches.remove(batchId);
 		}
 	}
-
+	
+	
+	/**
+     * Returns last price for requested ids.
+     * Always returns data from fully committed batches only.
+     */
 	public Map<String, PriceRecord> getLastPrices(Collection<String> ids) {
 		Map<String, PriceRecord> snapshot = committedPrices.get();
 		Map<String, PriceRecord> result = new HashMap<>();
